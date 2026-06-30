@@ -26,7 +26,8 @@ import numpy as np
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), 'rp_nv_aging'))
 
 from engine.rp_module import (
-    compute_radical_yield, radical_concentration, field_sweep_yields
+    compute_yields as compute_radical_yield, field_sweep as field_sweep_yields,
+    radical_concentration
 )
 from engine.nv_module import (
     t1_vs_radical_concentration, signal_to_noise, nv_sensitivity
@@ -82,17 +83,24 @@ def phase_1_rp_yields():
     B_range = np.linspace(0, 0.2, 100)
 
     rp_data = field_sweep_yields(
-        B_range, k_S=0.003, k_T=0.0003, g_A=2.004, g_B=2.002, J=0.0,
-        young_conc_ref=2e-6, phi_escape_ref=0.003
+        B_range, hfc_A=[0.40], hfc_B=[0.28],
+        k_S=0.003, k_T=0.0003, k_esc=0.01,
+        g_A=2.004, g_B=2.002
     )
 
+    # Compute [R•] from escaped yield
+    conc = radical_concentration(rp_data['phi_esc'], young_conc_ref=2e-6, phi_escape_ref=0.003)
+    rp_data['concentrations'] = conc
+    # Visualization expects 'phi_escape' keys
+    rp_data['phi_escape'] = rp_data['phi_esc']
+
     print(f"  B range: 0 – {B_range[-1]*1e3:.0f} μT")
-    print(f"  Mean escape yield: {rp_data['phi_escape'].mean():.4f}")
-    print(f"  Mean [R•]: {rp_data['concentrations'].mean()*1e6:.3f} μM")
-    print(f"  B=0:   Φ_esc={rp_data['phi_escape'][0]:.4f}, "
-          f"[R•]={rp_data['concentrations'][0]*1e6:.3f} μM")
-    print(f"  B=50μT: Φ_esc={rp_data['phi_escape'][25]:.4f}, "
-          f"[R•]={rp_data['concentrations'][25]*1e6:.3f} μM")
+    print(f"  Mean escape yield: {rp_data['phi_esc'].mean():.4f}")
+    print(f"  Mean [R•]: {conc.mean()*1e6:.3f} μM")
+    print(f"  B=0:   Φ_esc={rp_data['phi_esc'][0]:.4f}, "
+          f"[R•]={conc[0]*1e6:.3f} μM")
+    print(f"  B=50μT: Φ_esc={rp_data['phi_esc'][25]:.4f}, "
+          f"[R•]={conc[25]*1e6:.3f} μM")
 
     path = plot_phase1_rp_yields(rp_data, FIG_DIR)
     print(f"  Saved: {path}")

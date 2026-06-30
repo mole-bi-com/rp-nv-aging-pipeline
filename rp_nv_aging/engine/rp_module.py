@@ -249,8 +249,8 @@ def compute_radical_yield(B_mT, k_S=0.003, k_T=0.0003, t_max=5000.0,
         rv = U @ rv
 
     # Yields: normalize to handle ≤0.5% numerical overshoot
-    phi_S = k_S * np.trapezoid(P_St, t_arr)
-    phi_T = k_T * np.trapezoid(P_Tt, t_arr)
+    phi_S = k_S * np.trapz(P_St, t_arr)
+    phi_T = k_T * np.trapz(P_Tt, t_arr)
     total = phi_S + phi_T
     if total > 1.0:
         phi_S /= total
